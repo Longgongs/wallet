@@ -1,10 +1,11 @@
 // Shows what the next month will hold before it is created.
 import { useId, useRef, useState } from 'react'
+import { formatSatang } from '../../domain/money.ts'
 import { planNextMonth } from '../../domain/nextMonth.ts'
 import type { EndReason } from '../../domain/nextMonth.ts'
 import type { Budget, MonthKey, Repeat, Satang } from '../../domain/types.ts'
 import { Dialog } from './Dialog.tsx'
-import { amountText, cardLabel, monthLabel, repeatLabel, typeLabel } from './format.ts'
+import { cardLabel, monthLabel, repeatLabel, typeLabel } from './format.ts'
 
 const REASONS: Record<EndReason, string> = {
   once: 'ครั้งเดียว',
@@ -153,7 +154,7 @@ function RowList({ title, rows, empty }: { title: string; rows: Row[]; empty: st
           {rows.map((row) => (
             <li key={row.key}>
               <span>{row.name}</span>
-              <span className="number">{amountText(row.amount)}</span>
+              <span className="number">{formatSatang(row.amount)}</span>
               <span className="details">{row.details}</span>
               {row.warning && <span className="details error">{row.warning}</span>}
             </li>

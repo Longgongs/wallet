@@ -1,9 +1,10 @@
 import { useState } from 'react'
+import { formatSatang } from '../../domain/money.ts'
 import { isSameRepeat } from '../../domain/recurring.ts'
 import type { Scope } from '../../domain/recurring.ts'
 import type { Budget, CardTransaction } from '../../domain/types.ts'
 import { FormDialog, RepeatField, SelectField, TextField, readRepeat, repeatDraft } from './fields.tsx'
-import { amountInputText, cardLabel, monthLabel, parseAmountInput } from './format.ts'
+import { cardLabel, monthLabel, parseAmountInput } from './format.ts'
 
 interface Props {
   budget: Budget
@@ -17,7 +18,7 @@ interface Props {
 export function CardTransactionForm({ budget, transaction, isNew, onSave, onDelete, onClosed }: Props) {
   const [description, setDescription] = useState(transaction.description)
   const [cardId, setCardId] = useState(transaction.cardId)
-  const [amount, setAmount] = useState(isNew ? '' : amountInputText(transaction.amount))
+  const [amount, setAmount] = useState(isNew ? '' : formatSatang(transaction.amount))
   const [repeat, setRepeat] = useState(repeatDraft(transaction.repeat))
   const [showErrors, setShowErrors] = useState(false)
 
@@ -61,25 +62,24 @@ export function CardTransactionForm({ budget, transaction, isNew, onSave, onDele
         onChange={setDescription}
         error={showErrors && !description.trim() ? 'กรอกชื่อรายการ' : undefined}
       />
-      <div className="field-pair">
-        <SelectField
-          label="บัตร"
-          empty="เลือกบัตร"
-          value={cardId}
-          onChange={setCardId}
-          options={budget.cards
-            .filter((c) => c.isActive || c.id === transaction.cardId)
-            .map((c) => ({ value: c.id, label: cardLabel(c, budget.members) }))}
-          error={showErrors && !cardId ? 'เลือกบัตรที่ใช้' : undefined}
-        />
-        <TextField
-          label="จำนวนเงิน (บาท)"
-          numeric="decimal"
-          value={amount}
-          onChange={setAmount}
-          error={showErrors && !parsedAmount.ok ? parsedAmount.error : undefined}
-        />
-      </div>
+      <SelectField
+        label="บัตร"
+        empty="เลือกบัตร"
+        value={cardId}
+        onChange={setCardId}
+        options={budget.cards
+          .filter((c) => c.isActive || c.id === transaction.cardId)
+          .map((c) => ({ value: c.id, label: cardLabel(c, budget.members) }))}
+        error={showErrors && !cardId ? 'เลือกบัตรที่ใช้' : undefined}
+      />
+      <TextField
+        label="จำนวนเงิน (บาท)"
+        numeric="money"
+        isProminent
+        value={amount}
+        onChange={setAmount}
+        error={showErrors && !parsedAmount.ok ? parsedAmount.error : undefined}
+      />
       <RepeatField value={repeat} onChange={setRepeat} invalid={showErrors && !parsedRepeat} isRecurring={isRecurring} />
     </FormDialog>
   )

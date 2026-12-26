@@ -3,10 +3,11 @@ import { useId } from 'react'
 import type { ReactNode } from 'react'
 import { memberCardBills, summarizeMonth, toggledPayment } from '../../domain/budget.ts'
 import type { CardBill } from '../../domain/budget.ts'
+import { formatSatang } from '../../domain/money.ts'
 import type { Budget, Entry, MonthKey } from '../../domain/types.ts'
 import { checklist } from './checklist.ts'
 import type { ChecklistRow } from './checklist.ts'
-import { amountText, repeatLabel, statusLabel } from './format.ts'
+import { repeatLabel, statusLabel } from './format.ts'
 import { Icon } from './Icon.tsx'
 import { screenHref } from './screen.ts'
 
@@ -44,7 +45,7 @@ export function EntriesScreen(props: Props) {
               <input type="radio" name={radioName} checked={m.id === memberId} onChange={() => onMemberChange(m.id)} />
               <span>
                 {m.name}
-                <small>คงเหลือ {amountText(byMember[m.id].remaining)}</small>
+                <small>คงเหลือ {formatSatang(byMember[m.id].remaining)}</small>
               </span>
             </label>
           ))}
@@ -61,11 +62,11 @@ export function EntriesScreen(props: Props) {
             <section key={m.id} className={m.id === memberId ? undefined : 'wide-only'} aria-label={`รายการของ ${m.name}`}>
               <div className="member-heading">
                 <h2>{m.name}</h2>
-                <p>คงเหลือ {amountText(byMember[m.id].remaining)}</p>
+                <p>คงเหลือ {formatSatang(byMember[m.id].remaining)}</p>
               </div>
               {isEmpty && <p className="empty">เดือนนี้ยังไม่มีรายการของ {m.name} กดปุ่ม "เพิ่มรายได้หรือรายจ่าย" เพื่อเริ่ม</p>}
-              <Group title="ยังไม่ได้รับ" rows={toReceive} renderRow={renderRow} />
-              <Group title="ยังไม่จ่าย" rows={toPay} renderRow={renderRow} />
+              <Group title="ยังไม่ได้รับ" className="to-pay" rows={toReceive} renderRow={renderRow} />
+              <Group title="ยังไม่จ่าย" className="to-pay" rows={toPay} renderRow={renderRow} />
               <Group title="เรียบร้อยแล้ว" rows={done} renderRow={renderRow} />
             </section>
           )
@@ -77,14 +78,15 @@ export function EntriesScreen(props: Props) {
 
 interface GroupProps {
   title: string
+  className?: string
   rows: ChecklistRow[]
   renderRow: (row: ChecklistRow) => ReactNode
 }
 
-function Group({ title, rows, renderRow }: GroupProps) {
+function Group({ title, className = '', rows, renderRow }: GroupProps) {
   if (rows.length === 0) return null
   return (
-    <div className="group">
+    <div className={`group ${className}`}>
       <h3>
         {title} <span>{rows.length} รายการ</span>
       </h3>
@@ -110,7 +112,7 @@ function EntryRow({ budget, entry, onEdit, onToggle }: EntryRowProps) {
     entry.toAccountId && `เก็บเข้า ${accountName(entry.toAccountId)}`,
     entry.repeat.kind === 'installment' && repeatLabel(entry.repeat),
     // A target equal to the amount says nothing new.
-    entry.target !== null && entry.target !== entry.amount && `เป้าหมาย ${amountText(entry.target)}`,
+    entry.target !== null && entry.target !== entry.amount && `เป้าหมาย ${formatSatang(entry.target)}`,
   ].filter(Boolean)
 
   return (
@@ -126,7 +128,7 @@ function EntryRow({ budget, entry, onEdit, onToggle }: EntryRowProps) {
       </button>
       <button type="button" className="row" onClick={() => onEdit(entry)}>
         <span className="name">{entry.description}</span>
-        <span className="amount">{amountText(entry.amount)}</span>
+        <span className="amount">{formatSatang(entry.amount)}</span>
         {details.length > 0 && <span className="details">{details.join(' · ')}</span>}
       </button>
     </li>
@@ -140,7 +142,7 @@ function CardRow({ bill, onToggle }: { bill: CardBill; onToggle: (bill: CardBill
   const tick = <span>{isPaid && <Icon name="check" />}</span>
   const details = [
     isPaid ? status : 'บัตรเครดิต',
-    `ใช้เดือนนี้ ${amountText(netSpent)}`,
+    `ใช้เดือนนี้ ${formatSatang(netSpent)}`,
     !isPaid && card.dueDay !== null && `ครบกำหนดวันที่ ${card.dueDay}`,
   ].filter(Boolean)
 
@@ -161,7 +163,7 @@ function CardRow({ bill, onToggle }: { bill: CardBill; onToggle: (bill: CardBill
       )}
       <a className="row" href={screenHref('cards')}>
         <span className="name">{card.name}</span>
-        <span className="amount">{amountText(isPaid ? netSpent : outstanding)}</span>
+        <span className="amount">{formatSatang(isPaid ? netSpent : outstanding)}</span>
         <span className="details">{details.join(' · ')}</span>
       </a>
     </li>

@@ -1,9 +1,11 @@
 // Form building blocks shared by the entry and card transaction forms.
 import { useEffect, useId, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import type { Scope } from '../../domain/recurring.ts'
+import { formatSatang } from '../../domain/money.ts'
 import type { Repeat } from '../../domain/types.ts'
 import { Dialog } from './Dialog.tsx'
+import { groupDigits, parseAmountInput } from './format.ts'
 
 interface FormDialogProps {
   title: string
@@ -127,30 +129,75 @@ export function FormDialog({
   )
 }
 
+interface MoneyInputProps extends Omit<ComponentProps<'input'>, 'value' | 'onChange'> {
+  value: string
+  onChange: (value: string) => void
+}
+
+/** Groups thousands while typing, and completes the two decimals on leaving. */
+export function MoneyInput({ value, onChange, onBlur, ...props }: MoneyInputProps) {
+  return (
+    <input
+      {...props}
+      type="text"
+      inputMode="decimal"
+      autoComplete="off"
+      value={value}
+      onChange={(e) => {
+        const input = e.target
+        const deletedForward = (e.nativeEvent as InputEvent).inputType === 'deleteContentForward'
+        const { text, caret } = groupDigits(input.value, input.selectionStart ?? input.value.length, deletedForward)
+        // Written here as well, because React moves the caret to the end when it changes the text itself.
+        if (text !== input.value) {
+          input.value = text
+          input.setSelectionRange(caret, caret)
+        }
+        onChange(text)
+      }}
+      onFocus={(e) => e.target.select()}
+      onBlur={(e) => {
+        const parsed = parseAmountInput(value)
+        if (parsed.ok) onChange(formatSatang(parsed.satang))
+        onBlur?.(e)
+      }}
+    />
+  )
+}
+
 interface TextFieldProps {
   label: string
   value: string
   onChange: (value: string) => void
   error?: string
   hint?: string
-  numeric?: 'decimal' | 'numeric'
+  /** Money, or a whole number. */
+  numeric?: 'money' | 'integer'
+  /** The main figure of the form. */
+  isProminent?: boolean
 }
 
-export function TextField({ label, value, onChange, error, hint, numeric }: TextFieldProps) {
+export function TextField({ label, value, onChange, error, hint, numeric, isProminent }: TextFieldProps) {
   const id = useId()
+  const shared = {
+    id,
+    value,
+    'aria-invalid': error ? true : undefined,
+    'aria-describedby': error || hint ? `${id}-note` : undefined,
+  }
   return (
-    <div className="field">
+    <div className={isProminent ? 'field prominent' : 'field'}>
       <label htmlFor={id}>{label}</label>
-      <input
-        id={id}
-        type="text"
-        autoComplete="off"
-        inputMode={numeric}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error || hint ? `${id}-note` : undefined}
-      />
+      {numeric === 'money' ? (
+        <MoneyInput {...shared} onChange={onChange} />
+      ) : (
+        <input
+          {...shared}
+          type="text"
+          autoComplete="off"
+          inputMode={numeric && 'numeric'}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      )}
       {(error || hint) && (
         <p id={`${id}-note`} className={error ? 'error' : 'hint'}>
           {error ?? hint}
@@ -284,14 +331,14 @@ export function RepeatField({ value, onChange, invalid, isRecurring }: RepeatFie
         <div className="field-pair">
           <TextField
             label="งวดที่"
-            numeric="numeric"
+            numeric="integer"
             value={value.no}
             onChange={(no) => onChange({ ...value, no })}
             error={invalid ? 'งวดต้องอยู่ระหว่าง 1 ถึงจำนวนงวด' : undefined}
           />
           <TextField
             label="จากทั้งหมดกี่งวด"
-            numeric="numeric"
+            numeric="integer"
             value={value.total}
             onChange={(total) => onChange({ ...value, total })}
           />

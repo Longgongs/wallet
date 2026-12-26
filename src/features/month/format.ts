@@ -1,4 +1,4 @@
-import { formatSatang, toSatang } from '../../domain/money.ts'
+import { toSatang } from '../../domain/money.ts'
 import type { Card, Entry, Member, MonthKey, Repeat, Satang } from '../../domain/types.ts'
 
 export type ParsedAmount = { ok: true; satang: Satang } | { ok: false; error: string }
@@ -23,15 +23,28 @@ export function parseAmountInput(text: string): ParsedAmount {
   return { ok: true, satang: toSatang(`${whole || '0'}.${fraction.padEnd(2, '0')}`) }
 }
 
-/** Text for editing an amount: no thousands separators, no trailing ".00". */
-export function amountInputText(satang: Satang): string {
-  const fraction = satang % 100
-  const whole = String((satang - fraction) / 100)
-  return fraction === 0 ? whole : `${whole}.${String(fraction).padStart(2, '0')}`
-}
+/**
+ * Puts thousands separators in an amount while it is being typed, and says where the
+ * caret belongs afterwards. Text that is not an amount is left alone.
+ */
+export function groupDigits(raw: string, rawCaret: number, deletedForward = false): { text: string; caret: number } {
+  const match = /^(\d*)(\.\d*)?$/.exec(raw.replace(/[,\s]/g, ''))
+  if (!match) return { text: raw, caret: rawCaret }
 
-/** For reading: thousands separators, and satang only when there are any. */
-export const amountText = (satang: Satang) => formatSatang(satang).replace(/\.00$/, '')
+  const [, whole, fraction = ''] = match
+  const text = whole.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+$)/g, ',') + fraction
+
+  // Keep the same digits to the right of the caret.
+  let remaining = raw.slice(rawCaret).replace(/[,\s]/g, '').length
+  let caret = text.length
+  while (caret > 0 && remaining > 0) {
+    caret--
+    if (text[caret] !== ',') remaining--
+  }
+  // Beside a comma, stay on the side that lets the next key press delete a digit.
+  if (text[caret - 1] === ',' && !deletedForward) caret--
+  return { text, caret }
+}
 
 const MONTHS = [
   'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',

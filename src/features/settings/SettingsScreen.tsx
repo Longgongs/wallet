@@ -2,9 +2,10 @@
 import { useState } from 'react'
 import { newId } from '../../data/change.ts'
 import type { Change } from '../../data/change.ts'
+import { formatSatang } from '../../domain/money.ts'
 import type { Budget, Card, SavingsAccount } from '../../domain/types.ts'
 import { ChoiceField, FormDialog, TextField } from '../month/fields.tsx'
-import { amountInputText, amountText, parseAmountInput } from '../month/format.ts'
+import { parseAmountInput } from '../month/format.ts'
 import { isAccountNameTaken, isCardNameTaken, readDueDay } from './validate.ts'
 
 type OpenForm =
@@ -35,7 +36,7 @@ export function SettingsScreen({ budget, memberId, onChange, onSignOut }: Props)
         details={(card) => [
           `เจ้าของ ${ownerName(card.ownerId)}`,
           card.dueDay === null ? 'ไม่ระบุวันครบกำหนด' : `ครบกำหนดวันที่ ${card.dueDay}`,
-          `ยอดค้างเริ่มต้น ${amountText(card.initialBalance)}`,
+          `ยอดค้างเริ่มต้น ${formatSatang(card.initialBalance)}`,
         ]}
         onAdd={() => setForm({ kind: 'card', isNew: true, item: { ...blank(), dueDay: null } })}
         onEdit={(item) => setForm({ kind: 'card', isNew: false, item })}
@@ -48,7 +49,7 @@ export function SettingsScreen({ budget, memberId, onChange, onSignOut }: Props)
         items={budget.accounts}
         details={(account) => [
           `เจ้าของ ${ownerName(account.ownerId)}`,
-          `ยอดเริ่มต้น ${amountText(account.initialBalance)}`,
+          `ยอดเริ่มต้น ${formatSatang(account.initialBalance)}`,
         ]}
         onAdd={() => setForm({ kind: 'account', isNew: true, item: blank() })}
         onEdit={(item) => setForm({ kind: 'account', isNew: false, item })}
@@ -120,7 +121,7 @@ function OwnedForm({ budget, form, onChange, onClosed }: FormProps) {
   const isCard = kind === 'card'
   const [name, setName] = useState(item.name)
   const [ownerId, setOwnerId] = useState(item.ownerId)
-  const [balance, setBalance] = useState(amountInputText(item.initialBalance))
+  const [balance, setBalance] = useState(formatSatang(item.initialBalance))
   const [dueDay, setDueDay] = useState(isCard ? String(item.dueDay ?? '') : '')
   const [isActive, setIsActive] = useState(item.isActive)
   const [showErrors, setShowErrors] = useState(false)
@@ -168,7 +169,7 @@ function OwnedForm({ budget, form, onChange, onClosed }: FormProps) {
       />
       <TextField
         label={isCard ? 'ยอดค้างก่อนเดือนแรก (บาท)' : 'ยอดเงินก่อนเดือนแรก (บาท)'}
-        numeric="decimal"
+        numeric="money"
         value={balance}
         onChange={setBalance}
         error={showErrors && !parsedBalance.ok ? parsedBalance.error : undefined}
@@ -177,7 +178,7 @@ function OwnedForm({ budget, form, onChange, onClosed }: FormProps) {
       {isCard && (
         <TextField
           label="วันครบกำหนดชำระ (ไม่บังคับ)"
-          numeric="numeric"
+          numeric="integer"
           value={dueDay}
           onChange={setDueDay}
           error={showErrors && !parsedDueDay.ok ? 'กรอกวันที่ 1 ถึง 31' : undefined}

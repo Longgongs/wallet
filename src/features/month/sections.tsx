@@ -5,17 +5,16 @@ import {
   allCardsStatement,
   cardStatement,
 } from '../../domain/budget.ts'
+import { formatSatang } from '../../domain/money.ts'
 import type { Budget, CardPayment, CardTransaction, MonthKey, Satang } from '../../domain/types.ts'
-import { amountInputText, amountText, cardLabel, parseAmountInput, repeatLabel } from './format.ts'
+import { MoneyInput } from './fields.tsx'
+import { cardLabel, parseAmountInput, repeatLabel } from './format.ts'
 import { screenHref } from './screen.ts'
 
 interface SectionProps {
   budget: Budget
   month: MonthKey
 }
-
-const nameOf = (items: { id: string; name: string }[], id: string | null) =>
-  items.find((item) => item.id === id)?.name ?? ''
 
 const AddInSettings = ({ text }: { text: string }) => (
   <p className="empty">
@@ -35,34 +34,36 @@ export function CardsSection({ budget, month, onPay }: CardsProps) {
     .filter(({ card, statement }) => card.isActive || Object.values(statement).some((v) => v !== 0))
 
   return (
-    <section aria-labelledby="cards-title">
+    <section className="statement-section to-pay" aria-labelledby="cards-title">
       <h2 id="cards-title">บัตรเครดิต</h2>
       {budget.cards.length === 0 && <AddInSettings text="ยังไม่มีบัตร" />}
       <table className="statement">
         <thead>
           <tr>
             <th scope="col">บัตร</th>
-            <th scope="col">เจ้าของ</th>
+            <th scope="col">ครบกำหนด</th>
             <th scope="col" className="number">ยอดค้างยกมา</th>
             <th scope="col" className="number">ยอดใช้</th>
             <th scope="col" className="number">cash back</th>
             <th scope="col" className="number">ชำระแล้ว</th>
             <th scope="col" className="number">ค้างชำระ</th>
-            <th scope="col">ครบกำหนด</th>
           </tr>
         </thead>
         <tbody>
           {rows.map(({ card, statement }) => (
             <tr key={card.id}>
-              <th scope="row">{card.name}</th>
-              <td data-label="เจ้าของ">{nameOf(budget.members, card.ownerId)}</td>
-              <td data-label="ยอดค้างยกมา" className="number">{amountText(statement.opening)}</td>
-              <td data-label="ยอดใช้" className="number">{amountText(statement.spent)}</td>
+              <th scope="row">{cardLabel(card, budget.members)}</th>
+              <td className="due">
+                <span className="narrow-only">ครบกำหนด </span>
+                {card.dueDay === null ? 'ไม่ระบุ' : `วันที่ ${card.dueDay}`}
+              </td>
+              <td data-label="ยอดค้างยกมา" className="number">{formatSatang(statement.opening)}</td>
+              <td data-label="ยอดใช้" className="number">{formatSatang(statement.spent)}</td>
               {/* The inputs remount when the stored value changes, so the text never goes stale. */}
               <td data-label="cash back" className="number">
                 <AmountInput
                   key={`${month}-${statement.cashback}`}
-                  label={`cash back ${card.name}`}
+                  label={`cash back ${cardLabel(card, budget.members)}`}
                   value={statement.cashback}
                   onChange={(cashback) => onPay({ month, cardId: card.id, amount: statement.paid, cashback })}
                 />
@@ -70,13 +71,14 @@ export function CardsSection({ budget, month, onPay }: CardsProps) {
               <td data-label="ชำระแล้ว" className="number">
                 <AmountInput
                   key={`${month}-${statement.paid}`}
-                  label={`ยอดชำระ ${card.name}`}
+                  label={`ยอดชำระ ${cardLabel(card, budget.members)}`}
                   value={statement.paid}
                   onChange={(amount) => onPay({ month, cardId: card.id, amount, cashback: statement.cashback })}
                 />
               </td>
-              <td data-label="ค้างชำระ" className="number key-figure">{amountText(statement.outstanding)}</td>
-              <td data-label="ครบกำหนด">{card.dueDay === null ? 'ไม่ระบุ' : `วันที่ ${card.dueDay}`}</td>
+              <td data-label="ค้างชำระ" className={statement.outstanding > 0 ? 'number key-figure owed' : 'number key-figure'}>
+                {formatSatang(statement.outstanding)}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -84,12 +86,11 @@ export function CardsSection({ budget, month, onPay }: CardsProps) {
           <tr>
             <th scope="row">รวมทุกบัตร</th>
             <td className="wide-only" />
-            <td data-label="ยอดค้างยกมา" className="number">{amountText(total.opening)}</td>
-            <td data-label="ยอดใช้" className="number">{amountText(total.spent)}</td>
-            <td data-label="cash back" className="number">{amountText(total.cashback)}</td>
-            <td data-label="ชำระแล้ว" className="number">{amountText(total.paid)}</td>
-            <td data-label="ค้างชำระ" className="number key-figure">{amountText(total.outstanding)}</td>
-            <td className="wide-only" />
+            <td data-label="ยอดค้างยกมา" className="number">{formatSatang(total.opening)}</td>
+            <td data-label="ยอดใช้" className="number">{formatSatang(total.spent)}</td>
+            <td data-label="cash back" className="number">{formatSatang(total.cashback)}</td>
+            <td data-label="ชำระแล้ว" className="number">{formatSatang(total.paid)}</td>
+            <td data-label="ค้างชำระ" className="number key-figure">{formatSatang(total.outstanding)}</td>
           </tr>
         </tfoot>
       </table>
@@ -106,28 +107,24 @@ interface AmountInputProps {
 /** Saves when it loses focus or on Enter. */
 function AmountInput({ label, value, onChange }: AmountInputProps) {
   const errorId = useId()
-  const [text, setText] = useState(amountInputText(value))
+  const [text, setText] = useState(formatSatang(value))
   const [error, setError] = useState('')
 
   function commit() {
     const parsed = parseAmountInput(text.trim() === '' ? '0' : text)
     if (!parsed.ok) return setError(parsed.error)
     setError('')
-    setText(amountInputText(parsed.satang))
+    setText(formatSatang(parsed.satang))
     if (parsed.satang !== value) onChange(parsed.satang)
   }
 
   return (
     <>
-      <input
-        type="text"
-        inputMode="decimal"
-        autoComplete="off"
+      <MoneyInput
         className="payment"
         aria-label={label}
         value={text}
-        onChange={(e) => setText(e.target.value)}
-        onFocus={(e) => e.target.select()}
+        onChange={setText}
         onBlur={commit}
         onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
         aria-invalid={error ? true : undefined}
@@ -148,7 +145,7 @@ export function AccountsSection({ budget, month }: SectionProps) {
     .filter(({ account, statement }) => account.isActive || Object.values(statement).some((v) => v !== 0))
 
   return (
-    <section aria-labelledby="accounts-title">
+    <section className="statement-section savings" aria-labelledby="accounts-title">
       <h2 id="accounts-title">บัญชีเก็บเงิน</h2>
       {budget.accounts.length === 0 && <AddInSettings text="ยังไม่มีบัญชีเก็บเงิน" />}
       <table className="statement accounts">
@@ -165,10 +162,10 @@ export function AccountsSection({ budget, month }: SectionProps) {
           {rows.map(({ account, statement }) => (
             <tr key={account.id}>
               <th scope="row">{account.name}</th>
-              <td data-label="ยอดยกมา" className="number">{amountText(statement.opening)}</td>
-              <td data-label="เงินเข้า" className="number">{amountText(statement.deposits)}</td>
-              <td data-label="เงินออก" className="number">{amountText(statement.withdrawals)}</td>
-              <td data-label="คงเหลือ" className="number key-figure">{amountText(statement.closing)}</td>
+              <td data-label="ยอดยกมา" className="number">{formatSatang(statement.opening)}</td>
+              <td data-label="เงินเข้า" className="number">{formatSatang(statement.deposits)}</td>
+              <td data-label="เงินออก" className="number">{formatSatang(statement.withdrawals)}</td>
+              <td data-label="คงเหลือ" className="number key-figure">{formatSatang(statement.closing)}</td>
             </tr>
           ))}
         </tbody>
@@ -189,7 +186,7 @@ export function CardTransactionsSection({ budget, month, onEdit }: CardTransacti
   }
 
   return (
-    <section aria-labelledby="card-transactions-title">
+    <section className="savings" aria-labelledby="card-transactions-title">
       <h2 id="card-transactions-title">รายการใช้บัตร</h2>
       {transactions.length === 0 ? (
         <p className="empty">เดือนนี้ยังไม่มีรายการใช้บัตร กดปุ่ม "เพิ่มรายการใช้บัตร" เพื่อเริ่ม</p>
@@ -215,7 +212,7 @@ export function CardTransactionsSection({ budget, month, onEdit }: CardTransacti
                   </span>
                 </td>
                 <td className="wide-only">{cardName(t.cardId)}</td>
-                <td className="number amount">{amountText(t.amount)}</td>
+                <td className="number amount">{formatSatang(t.amount)}</td>
                 <td className="wide-only">{repeatLabel(t.repeat)}</td>
               </tr>
             ))}

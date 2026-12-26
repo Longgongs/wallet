@@ -22,7 +22,7 @@ export function LoginPage({ onSignIn }: Props) {
 
   return (
     <main className="message">
-      <h1>งบประมาณรายเดือน</h1>
+      <h1>Family wallet</h1>
       {/* Not a form action, which would clear the email after a wrong password. */}
       <form
         noValidate
