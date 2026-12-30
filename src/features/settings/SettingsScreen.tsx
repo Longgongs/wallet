@@ -6,7 +6,8 @@ import { formatSatang } from '../../domain/money.ts'
 import type { Budget, Card, SavingsAccount } from '../../domain/types.ts'
 import { ChoiceField, FormDialog, TextField } from '../month/fields.tsx'
 import { parseAmountInput } from '../month/format.ts'
-import { isAccountNameTaken, isCardNameTaken, readDueDay } from './validate.ts'
+import { DayField } from '../month/pickers.tsx'
+import { isAccountNameTaken, isCardNameTaken } from './validate.ts'
 
 type OpenForm =
   | { kind: 'card'; item: Card; isNew: boolean }
@@ -122,12 +123,11 @@ function OwnedForm({ budget, form, onChange, onClosed }: FormProps) {
   const [name, setName] = useState(item.name)
   const [ownerId, setOwnerId] = useState(item.ownerId)
   const [balance, setBalance] = useState(formatSatang(item.initialBalance))
-  const [dueDay, setDueDay] = useState(isCard ? String(item.dueDay ?? '') : '')
+  const [dueDay, setDueDay] = useState(isCard ? item.dueDay : null)
   const [isActive, setIsActive] = useState(item.isActive)
   const [showErrors, setShowErrors] = useState(false)
 
   const parsedBalance = parseAmountInput(balance.trim() === '' ? '0' : balance)
-  const parsedDueDay = readDueDay(dueDay)
   const draft = {
     id: item.id,
     name: name.trim(),
@@ -135,13 +135,13 @@ function OwnedForm({ budget, form, onChange, onClosed }: FormProps) {
     initialBalance: parsedBalance.ok ? parsedBalance.satang : 0,
     isActive,
   }
-  const card: Card = { ...draft, dueDay: parsedDueDay.ok ? parsedDueDay.day : null }
+  const card: Card = { ...draft, dueDay }
   const isTaken = isCard ? isCardNameTaken(budget.cards, card) : isAccountNameTaken(budget.accounts, draft)
   const nameError = !draft.name ? 'กรอกชื่อ' : isTaken ? 'มีชื่อนี้อยู่แล้ว' : undefined
   const noun = isCard ? 'บัตร' : 'บัญชีเก็บเงิน'
 
   function validate(): boolean {
-    const isValid = !nameError && parsedBalance.ok && parsedDueDay.ok
+    const isValid = !nameError && parsedBalance.ok
     setShowErrors(!isValid)
     return isValid
   }
@@ -175,15 +175,7 @@ function OwnedForm({ budget, form, onChange, onClosed }: FormProps) {
         error={showErrors && !parsedBalance.ok ? parsedBalance.error : undefined}
         hint={`ยอดที่มีอยู่ก่อนเริ่มใช้ระบบนี้ ถ้าไม่มีใส่ 0`}
       />
-      {isCard && (
-        <TextField
-          label="วันครบกำหนดชำระ (ไม่บังคับ)"
-          numeric="integer"
-          value={dueDay}
-          onChange={setDueDay}
-          error={showErrors && !parsedDueDay.ok ? 'กรอกวันที่ 1 ถึง 31' : undefined}
-        />
-      )}
+      {isCard && <DayField label="วันครบกำหนดชำระ (ไม่บังคับ)" value={dueDay} onChange={setDueDay} />}
       {!isNew && (
         <>
           <p className="hint">การเปลี่ยนเจ้าของหรือยอดเริ่มต้น มีผลกับยอดของทุกเดือน รวมเดือนที่ผ่านมาแล้ว</p>

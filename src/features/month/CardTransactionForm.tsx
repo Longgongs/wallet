@@ -3,7 +3,8 @@ import { formatSatang } from '../../domain/money.ts'
 import { isSameRepeat } from '../../domain/recurring.ts'
 import type { Scope } from '../../domain/recurring.ts'
 import type { Budget, CardTransaction } from '../../domain/types.ts'
-import { FormDialog, RepeatField, SelectField, TextField, readRepeat, repeatDraft } from './fields.tsx'
+import { ComboField } from './ComboField.tsx'
+import { FormDialog, RepeatField, TextField, readRepeat, repeatDraft } from './fields.tsx'
 import { cardLabel, monthLabel, parseAmountInput } from './format.ts'
 
 interface Props {
@@ -62,7 +63,7 @@ export function CardTransactionForm({ budget, transaction, isNew, onSave, onDele
         onChange={setDescription}
         error={showErrors && !description.trim() ? 'กรอกชื่อรายการ' : undefined}
       />
-      <SelectField
+      <ComboField
         label="บัตร"
         empty="เลือกบัตร"
         value={cardId}

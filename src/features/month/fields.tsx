@@ -207,49 +207,6 @@ export function TextField({ label, value, onChange, error, hint, numeric, isProm
   )
 }
 
-interface Option {
-  value: string
-  label: string
-}
-
-interface SelectFieldProps {
-  label: string
-  value: string
-  onChange: (value: string) => void
-  options: Option[]
-  /** Label of the empty choice. */
-  empty: string
-  error?: string
-}
-
-export function SelectField({ label, value, onChange, options, empty, error }: SelectFieldProps) {
-  const id = useId()
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      <select
-        id={id}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-note` : undefined}
-      >
-        <option value="">{empty}</option>
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-      {error && (
-        <p id={`${id}-note`} className="error">
-          {error}
-        </p>
-      )}
-    </div>
-  )
-}
-
 interface ChoiceFieldProps<T extends string> {
   label: string
   value: T

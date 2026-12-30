@@ -4,7 +4,8 @@ import { pastMonthProblem } from '../../domain/pastMonth.ts'
 import { addMonths } from '../../domain/recurring.ts'
 import type { MonthKey } from '../../domain/types.ts'
 import { Dialog } from './Dialog.tsx'
-import { MONTHS, monthLabel } from './format.ts'
+import { monthLabel } from './format.ts'
+import { MonthField } from './pickers.tsx'
 
 const YEARS_BACK = 10
 
@@ -25,11 +26,6 @@ export function PastMonthDialog({ months, onAdd, onOpenMonth, onClosed }: Props)
   const [month, setMonth] = useState(() => addMonths(months[0], -1))
   const [error, setError] = useState<string | null>(null)
   const [isBusy, setIsBusy] = useState(false)
-  const [year, number] = month.split('-')
-  const latestYear = Number(latest.slice(0, 4))
-  const years = Array.from({ length: latestYear - Number(months[0].slice(0, 4)) + YEARS_BACK + 1 }, (_, i) =>
-    String(latestYear - i),
-  )
 
   function choose(next: MonthKey) {
     setMonth(next)
@@ -60,26 +56,14 @@ export function PastMonthDialog({ months, onAdd, onOpenMonth, onClosed }: Props)
         }}
       >
         <h2 id={`${id}-title`}>เพิ่มเดือนย้อนหลัง</h2>
-        <div className="field-pair">
-          <div className="field">
-            <label htmlFor={`${id}-month`}>เดือน</label>
-            <select id={`${id}-month`} value={number} onChange={(e) => choose(`${year}-${e.target.value}-01`)}>
-              {MONTHS.map((name, i) => (
-                <option key={name} value={String(i + 1).padStart(2, '0')}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor={`${id}-year`}>ปี</label>
-            <select id={`${id}-year`} value={year} onChange={(e) => choose(`${e.target.value}-${number}-01`)}>
-              {years.map((y) => (
-                <option key={y}>{y}</option>
-              ))}
-            </select>
-          </div>
-        </div>
+        <MonthField
+          label="เดือน"
+          value={month}
+          onChange={choose}
+          firstYear={Number(months[0].slice(0, 4)) - YEARS_BACK}
+          lastYear={Number(latest.slice(0, 4))}
+          isAllowed={(m) => pastMonthProblem(months, m) === null}
+        />
         <p className="hint">เดือนใหม่จะว่าง ไม่มีรายการประจำมาให้ ให้เพิ่มรายการเอง</p>
         <p className="hint">
           ยอดเริ่มต้นของบัญชีเก็บเงินและบัตรคือยอดก่อนเดือนแรกสุดในระบบ ถ้ารายการย้อนหลังใช้บัญชีเก็บเงินหรือบัตร

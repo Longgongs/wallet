@@ -3,7 +3,8 @@ import { formatSatang } from '../../domain/money.ts'
 import { isSameRepeat } from '../../domain/recurring.ts'
 import type { Scope } from '../../domain/recurring.ts'
 import type { Budget, Entry } from '../../domain/types.ts'
-import { ChoiceField, FormDialog, RepeatField, SelectField, TextField, readRepeat, repeatDraft } from './fields.tsx'
+import { ComboField } from './ComboField.tsx'
+import { ChoiceField, FormDialog, RepeatField, TextField, readRepeat, repeatDraft } from './fields.tsx'
 import { monthLabel, parseAmountInput, typeLabel } from './format.ts'
 
 interface Props {
@@ -127,7 +128,8 @@ export function EntryForm({ budget, entry, isNew, onSave, onDelete, onClosed }: 
           onChange={setTarget}
           error={showErrors && parsedTarget?.ok === false ? parsedTarget.error : undefined}
         />
-        <SelectField
+        <ComboField
+          isOptional
           label="จ่ายจากบัญชีเก็บเงิน"
           empty="ไม่ได้ใช้เงินเก็บ"
           value={from}
@@ -137,7 +139,8 @@ export function EntryForm({ budget, entry, isNew, onSave, onDelete, onClosed }: 
             if (id) setTo('')
           }}
         />
-        <SelectField
+        <ComboField
+          isOptional
           label="เก็บเข้าบัญชีเก็บเงิน"
           empty="ไม่ได้เก็บเงิน"
           value={to}
