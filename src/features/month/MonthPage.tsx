@@ -12,6 +12,7 @@ import { monthLabel, statusLabel } from './format.ts'
 import { Icon } from './Icon.tsx'
 import { NextMonthDialog } from './NextMonthDialog.tsx'
 import { Overview } from './Overview.tsx'
+import { PastMonthDialog } from './PastMonthDialog.tsx'
 import { screenHref, useScreen } from './screen.ts'
 import type { Screen } from './screen.ts'
 import { SettingsScreen } from '../settings/SettingsScreen.tsx'
@@ -31,6 +32,8 @@ interface Props {
   onRefresh: () => void
   /** Returns why it failed, or null when the month exists now. */
   onCreateMonth: (month: MonthKey) => Promise<string | null>
+  /** Same, for an empty month before the latest one. */
+  onAddPastMonth: (month: MonthKey) => Promise<string | null>
   onDismissError: () => void
   onSignOut: () => void
 }
@@ -65,6 +68,7 @@ export function MonthPage(props: Props) {
   const index = months.indexOf(month)
   const nextMonth = addMonths(months[months.length - 1], 1)
   const [monthToCreate, setMonthToCreate] = useState<MonthKey | null>(null)
+  const [isAddingPast, setIsAddingPast] = useState(false)
   const closeForm = () => setForm(null)
   // Part payments replaced by a tap on "paid", so that a second tap brings them back.
   const partPayments = useRef(new Map<string, Satang>())
@@ -202,13 +206,16 @@ export function MonthPage(props: Props) {
         {screen === 'overview' && (
           <>
             <Overview budget={budget} month={month} />
-            {index === months.length - 1 && (
-              <div className="next-month">
+            <div className="month-actions">
+              {index === months.length - 1 && (
                 <button type="button" className="button" onClick={reviewNextMonth}>
                   สร้างเดือน{monthLabel(nextMonth)}
                 </button>
-              </div>
-            )}
+              )}
+              <button type="button" className="button" onClick={() => setIsAddingPast(true)}>
+                เพิ่มเดือนย้อนหลัง
+              </button>
+            </div>
           </>
         )}
         {screen === 'entries' && (
@@ -270,6 +277,14 @@ export function MonthPage(props: Props) {
           onCreate={props.onCreateMonth}
           onOpenMonth={onMonthChange}
           onClosed={() => setMonthToCreate(null)}
+        />
+      )}
+      {isAddingPast && (
+        <PastMonthDialog
+          months={months}
+          onAdd={props.onAddPastMonth}
+          onOpenMonth={onMonthChange}
+          onClosed={() => setIsAddingPast(false)}
         />
       )}
       {form?.kind === 'entry' && (

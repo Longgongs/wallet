@@ -36,7 +36,7 @@ npx supabase db push --remote
 
 ## 3. สร้างผู้ใช้ 2 คน
 
-1. **Authentication > Users > Add user > Create new user** ใส่อีเมลและรหัสผ่านของแต่ละคน เลือกให้ยืนยันอีเมลอัตโนมัติ (Auto Confirm User)
+1. **Authentication > Users > Add user > Create new user** ใส่อีเมลของบัญชี Google ที่แต่ละคนจะใช้ล็อกอิน และรหัสผ่านแบบสุ่ม (ไม่ได้ใช้ล็อกอินบนเว็บ) เลือกให้ยืนยันอีเมลอัตโนมัติ (Auto Confirm User)
 2. **SQL Editor** วางคำสั่งนี้ แก้อีเมลและชื่อที่จะแสดงบนหน้าจอ แล้วกด Run ทำบนเว็บ Supabase เท่านั้น ไม่ต้องบันทึกลงไฟล์
 
 ```sql
@@ -59,6 +59,16 @@ select
 ```
 
 แก้เฉพาะข้อความในเครื่องหมาย `' '` ของสองบรรทัดที่มีอีเมล กด Run ซ้ำได้ ไม่เพิ่มซ้ำ ต้องได้ 2, 2, 2, 1
+
+### เปิดล็อกอินด้วย Google
+
+1. Supabase: **Authentication > Sign In / Providers > Google** คัดลอก **Callback URL** (ลงท้ายด้วย `/auth/v1/callback`) เปิดหน้านี้ค้างไว้
+2. [Google Cloud Console](https://console.cloud.google.com/): สร้างโปรเจกต์ แล้วตั้งค่า **Google Auth Platform** เลือก Audience เป็น External และเพิ่มอีเมลของทั้งสองคนใน **Test users**
+3. **Clients > Create client** เลือก "Web application" แล้ววาง Callback URL จากข้อ 1 ใน **Authorized redirect URIs**
+4. นำ Client ID และ Client secret ไปใส่ในหน้า Supabase จากข้อ 1 เปิด Google แล้วบันทึก ห้ามใส่ secret ในไฟล์ใดๆ ของโปรเจกต์
+5. ถ้าจะลองจากเครื่องกับฐานข้อมูลจริง ที่ **Authentication > URL Configuration > Redirect URLs** เพิ่ม `http://localhost:5173/`
+
+ต้องปิด "Allow new users to sign up" ไว้ตามข้อ 1 คนอื่นที่มีบัญชี Google จะได้เข้าไม่ได้
 
 ## 4. สร้าง repo บน GitHub
 
@@ -98,11 +108,11 @@ git push -u origin main
 
 ## 6. บอก Supabase ว่าเว็บอยู่ที่ไหน
 
-**Authentication > URL Configuration** ใส่ที่อยู่เว็บจากข้อ 5 ทั้งใน Site URL และ Redirect URLs
+**Authentication > URL Configuration** ใส่ที่อยู่เว็บจากข้อ 5 ทั้งใน Site URL และ Redirect URLs ต้องมี `/` ปิดท้าย ไม่อย่างนั้นล็อกอินด้วย Google แล้วอาจไม่กลับมาที่เว็บ
 
 ## 7. ตรวจก่อนใช้จริง
 
-- [ ] ทั้งสองคนล็อกอินจากมือถือได้
+- [ ] ทั้งสองคนล็อกอินด้วย Google จากมือถือได้
 - [ ] หน้าต่างไม่ระบุตัวตนเห็นแค่หน้าล็อกอิน
 - [ ] เพิ่มบัตรทดลองจากเครื่องหนึ่ง อีกเครื่องสลับกลับมาที่หน้าเว็บแล้วเห็น
 - [ ] แท็บ Actions > "Keep the database awake" > Run workflow แล้วผ่าน

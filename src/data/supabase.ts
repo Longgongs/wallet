@@ -8,8 +8,11 @@ import type { Backend } from './sync.ts'
 
 /** Null when the address and key are not set. Only ever use the publishable key here. */
 export function connect(url: string | undefined, publishableKey: string | undefined): SupabaseClient | null {
-  return url && publishableKey ? createClient(url, publishableKey) : null
+  // PKCE brings the answer back in the query, away from the hash that says which screen is open.
+  return url && publishableKey ? createClient(url, publishableKey, { auth: { flowType: 'pkce' } }) : null
 }
+
+export const isLocalDatabase = (url: string): boolean => ['localhost', '127.0.0.1'].includes(new URL(url).hostname)
 
 /** Calls back with the user's id now and whenever it changes. Null when signed out. Returns how to stop. */
 export function watchUser(client: SupabaseClient, onUser: (userId: string | null) => void): () => void {
@@ -26,7 +29,31 @@ export function signInErrorText({ code, status }: { code?: string; status?: numb
   return `เข้าสู่ระบบไม่สำเร็จ (${code ?? status})`
 }
 
-/** Returns why it failed, or null when it worked. */
+export function googleErrorText({ code, error }: { code?: string; error?: string }): string {
+  if (code === 'signup_disabled') return 'บัญชี Google นี้ยังไม่มีสิทธิ์ใช้งาน ลองเลือกบัญชีอื่น'
+  if (error === 'access_denied') return 'ยกเลิกการเข้าสู่ระบบด้วย Google แล้ว'
+  return `เข้าสู่ระบบด้วย Google ไม่สำเร็จ ลองใหม่อีกครั้ง (${code ?? error ?? 'ไม่ทราบสาเหตุ'})`
+}
+
+/** Leaves the page for Google, which sends the user back here. Returns why it failed, or null. */
+export async function signInWithGoogle(client: SupabaseClient, returnTo: string): Promise<string | null> {
+  const { error } = await client.auth.signInWithOAuth({
+    provider: 'google',
+    // Without the prompt, Google would silently reuse the last account, even a wrong one.
+    options: { redirectTo: returnTo, queryParams: { prompt: 'select_account' } },
+  })
+  return error && googleErrorText({ code: error.code })
+}
+
+/** Why coming back from Google did not sign the user in, or null when it did or nobody came back. */
+export async function googleReturnError(client: SupabaseClient): Promise<string | null> {
+  const { error } = await client.auth.initialize()
+  if (!error) return null
+  const details = 'details' in error ? (error.details as { code?: string; error?: string } | null) : null
+  return googleErrorText(details ?? { code: error.code })
+}
+
+/** For the made-up users of the local database. Returns why it failed, or null when it worked. */
 export async function signIn(client: SupabaseClient, email: string, password: string): Promise<string | null> {
   const { error } = await client.auth.signInWithPassword({ email, password })
   return error && signInErrorText(error)
@@ -110,6 +137,14 @@ export function createBackend(client: SupabaseClient, userId: string): Backend {
 
     async createMonth(month) {
       const { error, status } = await client.rpc('create_next_month', { expected: month })
+      if (error) throw saveError(error, status)
+    },
+
+    async addEmptyMonth(month) {
+      // Both people may add the same month at once.
+      const { error, status } = await client
+        .from('months')
+        .upsert({ month }, { onConflict: 'month', ignoreDuplicates: true })
       if (error) throw saveError(error, status)
     },
   }

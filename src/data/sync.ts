@@ -19,6 +19,8 @@ export interface Backend {
   save: (changes: Changes) => Promise<void>
   /** Does nothing when the month exists. Throws a SaveError. */
   createMonth: (month: MonthKey) => Promise<void>
+  /** Adds the month without any items. Does nothing when it exists. Throws a SaveError. */
+  addEmptyMonth: (month: MonthKey) => Promise<void>
 }
 
 export class SaveError extends Error {
@@ -92,6 +94,19 @@ export function createSync(backend: Backend) {
     set({ saving: 'idle' })
   }
 
+  async function createWith(create: Backend['createMonth'], month: MonthKey): Promise<string | null> {
+    if (queue.length > 0) return 'รายการก่อนหน้ายังบันทึกไม่เสร็จ รอสักครู่แล้วลองใหม่'
+    try {
+      await create(month)
+    } catch (error) {
+      return error instanceof Error ? error.message : String(error)
+    }
+    // A load that is still under way may have started before the month existed.
+    version++
+    await refresh()
+    return state.data?.budget.months.includes(month) ? null : 'สร้างเดือนแล้ว แต่โหลดข้อมูลไม่สำเร็จ ลองใหม่อีกครั้ง'
+  }
+
   return {
     getState: () => state,
     subscribe(listener: () => void) {
@@ -115,18 +130,9 @@ export function createSync(backend: Backend) {
       if (state.saving === 'idle') void saveQueue()
     },
     /** Returns why it failed, or null when the month exists now. */
-    async createMonth(month: MonthKey): Promise<string | null> {
-      if (queue.length > 0) return 'รายการก่อนหน้ายังบันทึกไม่เสร็จ รอสักครู่แล้วลองใหม่'
-      try {
-        await backend.createMonth(month)
-      } catch (error) {
-        return error instanceof Error ? error.message : String(error)
-      }
-      // A load that is still under way may have started before the month existed.
-      version++
-      await refresh()
-      return state.data?.budget.months.includes(month) ? null : 'สร้างเดือนแล้ว แต่โหลดข้อมูลไม่สำเร็จ ลองใหม่อีกครั้ง'
-    },
+    createMonth: (month: MonthKey) => createWith(backend.createMonth, month),
+    /** Same, for an empty month before the latest one. */
+    addPastMonth: (month: MonthKey) => createWith(backend.addEmptyMonth, month),
     retry() {
       if (state.saving === 'waiting') void saveQueue()
     },

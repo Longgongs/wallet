@@ -46,7 +46,7 @@ export function groupDigits(raw: string, rawCaret: number, deletedForward = fals
   return { text, caret }
 }
 
-const MONTHS = [
+export const MONTHS = [
   'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
   'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม',
 ]

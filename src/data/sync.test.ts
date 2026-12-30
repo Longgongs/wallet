@@ -8,7 +8,7 @@ const toggle = (id: string) => ({ type: 'toggleSettled' as const, id })
 const settle = () => new Promise((resolve) => setTimeout(resolve))
 
 async function started(backend: Partial<Backend>) {
-  const full: Backend = { load: async () => loaded(), save: async () => {}, createMonth: async () => {}, ...backend }
+  const full: Backend = { load: async () => loaded(), save: async () => {}, createMonth: async () => {}, addEmptyMonth: async () => {}, ...backend }
   const sync = createSync(full)
   await sync.refresh()
   const isSettled = (id: string) => sync.getState().data!.budget.entries.find((e) => e.id === id)!.isSettled
@@ -114,6 +114,20 @@ describe('sync', () => {
     expect(await sync.createMonth(FEBRUARY)).toBeNull()
     expect(createMonth).toHaveBeenCalledWith(FEBRUARY)
     expect(sync.getState().data!.budget.months).toEqual([JANUARY, FEBRUARY])
+  })
+
+  test('adds a past month without asking for the next one', async () => {
+    const createMonth = vi.fn(async () => {})
+    const months = [JANUARY]
+    const addEmptyMonth = async (month: string) => {
+      months.unshift(month)
+    }
+    const load = async () => ({ ...loaded(), budget: { ...sampleBudget(), months: [...months] } })
+    const { sync } = await started({ load, createMonth, addEmptyMonth })
+
+    expect(await sync.addPastMonth('2026-12-01')).toBeNull()
+    expect(sync.getState().data!.budget.months).toEqual(['2026-12-01', JANUARY])
+    expect(createMonth).not.toHaveBeenCalled()
   })
 
   test('does not create a month while changes are unsaved, or when the database refuses', async () => {

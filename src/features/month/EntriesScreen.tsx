@@ -65,7 +65,7 @@ export function EntriesScreen(props: Props) {
                 <p>คงเหลือ {formatSatang(byMember[m.id].remaining)}</p>
               </div>
               {isEmpty && <p className="empty">เดือนนี้ยังไม่มีรายการของ {m.name} กดปุ่ม "เพิ่มรายได้หรือรายจ่าย" เพื่อเริ่ม</p>}
-              <Group title="ยังไม่ได้รับ" className="to-pay" rows={toReceive} renderRow={renderRow} />
+              <Group title="ยังไม่ได้รับ" className="to-receive" rows={toReceive} renderRow={renderRow} />
               <Group title="ยังไม่จ่าย" className="to-pay" rows={toPay} renderRow={renderRow} />
               <Group title="เรียบร้อยแล้ว" rows={done} renderRow={renderRow} />
             </section>
@@ -116,7 +116,7 @@ function EntryRow({ budget, entry, onEdit, onToggle }: EntryRowProps) {
   ].filter(Boolean)
 
   return (
-    <li>
+    <li className={entry.type === 'income' ? 'income' : undefined}>
       <button
         type="button"
         id={statusButtonId(entry.id)}

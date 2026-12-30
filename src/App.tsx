@@ -1,6 +1,15 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
-import { connect, createBackend, signIn, signOut, watchUser } from './data/supabase.ts'
+import {
+  connect,
+  createBackend,
+  googleReturnError,
+  isLocalDatabase,
+  signIn,
+  signInWithGoogle,
+  signOut,
+  watchUser,
+} from './data/supabase.ts'
 import { createSync } from './data/sync.ts'
 import { LoginPage } from './features/login/LoginPage.tsx'
 import { startingMonth } from './features/month/format.ts'
@@ -9,6 +18,11 @@ import { MonthPage } from './features/month/MonthPage.tsx'
 const client = connect(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY)
 
 type Client = NonNullable<typeof client>
+
+const allowsPassword = import.meta.env.DEV && client !== null && isLocalDatabase(import.meta.env.VITE_SUPABASE_URL)
+
+/** Must be listed under Redirect URLs in Supabase, or the user ends up at the Site URL. */
+const homeUrl = () => new URL(import.meta.env.BASE_URL, window.location.origin).href
 
 export default function App() {
   if (client) return <SignedInApp client={client} />
@@ -22,10 +36,27 @@ export default function App() {
 function SignedInApp({ client }: { client: Client }) {
   // Undefined until the stored session has been read.
   const [userId, setUserId] = useState<string | null>()
+  const [returnError, setReturnError] = useState<string | null>(null)
   useEffect(() => watchUser(client, setUserId), [client])
+  useEffect(() => {
+    void googleReturnError(client).then((error) => {
+      if (!error) return
+      setReturnError(error)
+      // Or a reload would report it again.
+      window.history.replaceState(null, '', homeUrl())
+    })
+  }, [client])
 
   if (userId === undefined) return <Loading />
-  if (userId === null) return <LoginPage onSignIn={(email, password) => signIn(client, email, password)} />
+  if (userId === null) {
+    return (
+      <LoginPage
+        returnError={returnError}
+        onGoogle={() => signInWithGoogle(client, homeUrl())}
+        onPassword={allowsPassword ? (email, password) => signIn(client, email, password) : undefined}
+      />
+    )
+  }
   return <BudgetApp key={userId} client={client} userId={userId} />
 }
 
@@ -116,6 +147,7 @@ function BudgetApp({ client, userId }: { client: Client; userId: string }) {
       onRetry={sync.retry}
       onRefresh={() => void sync.refresh()}
       onCreateMonth={sync.createMonth}
+      onAddPastMonth={sync.addPastMonth}
       onDismissError={sync.dismissError}
       onSignOut={leave}
     />

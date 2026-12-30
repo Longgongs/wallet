@@ -12,12 +12,15 @@
   --on-mint-soft: #3f6559;
   --accent: #2f7a63;
   --accent-dark: #23614e;
-  /* Tones of the cards: neutral, still to pay, savings. */
+  /* Tones of the cards: neutral, still to pay, still to receive, savings. */
   --tone-mint: #7cc4ab;
   --tone-peach: #e5a893;
+  --tone-gold: #dcb84a;
   --tone-blue: #9cc7da;
   --unsettled: #c9745a;
   --settled: #3f8a71;
+  --income: #846410;
+  --income-soft: #fdf5dc;
   --owed: #96492f;
   --negative: #b3261e;
   --negative-dark: #861a11;
@@ -239,6 +242,12 @@ section::before,
 
 .to-pay {
   --tone: var(--tone-peach);
+}
+
+.to-receive {
+  --tone: var(--tone-gold);
+  background: var(--income-soft);
+  border-color: #efe0b0;
 }
 
 .savings {
@@ -512,6 +521,18 @@ h3 span {
   border-top: 1px solid var(--line);
 }
 
+.checklist .income .amount {
+  color: var(--income);
+  font-weight: 600;
+}
+
+/* Among what is done, income keeps the colour it had while expected. */
+.group:not(.to-receive) .income {
+  margin: 0 -0.5rem 0 -0.625rem;
+  padding: 0 0.5rem 0 0.625rem;
+  background: var(--income-soft);
+}
+
 /* The whole left edge is the target; the ring inside it is what shows. */
 .check {
   flex: none;
@@ -542,8 +563,16 @@ h3 span {
   stroke-width: 3;
 }
 
+.to-receive .check > span {
+  border-color: var(--income);
+}
+
 button.check:hover > span {
   background: #f8e6e0;
+}
+
+.to-receive button.check:hover > span {
+  background: #f5e6b5;
 }
 
 .check.done > span {
@@ -589,10 +618,11 @@ button.check.done:hover > span {
   grid-column: 1 / -1;
 }
 
-/* Creating the next month */
+/* Adding a month */
 
-.next-month {
+.month-actions {
   display: grid;
+  gap: 0.75rem;
   padding: 1rem 0;
 }
 
