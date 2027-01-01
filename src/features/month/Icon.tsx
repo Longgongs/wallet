@@ -9,6 +9,8 @@ const PATHS = {
   previous: 'M15 5l-7 7 7 7',
   next: 'M9 5l7 7-7 7',
   filter: 'M4 6h16M7 12h10M10 18h4',
+  expand: 'M6 9l6 6 6-6',
+  addMonth: 'M20 11V7a2 2 0 00-2-2H6a2 2 0 00-2 2v11a2 2 0 002 2h5M4 10h16M8 3v4M16 3v4M17.5 14v7M14 17.5h7',
   calendar: 'M6 5h12a2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2zM4 10h16M8 3v4M16 3v4',
 }
 

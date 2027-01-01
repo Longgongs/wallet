@@ -3,10 +3,10 @@ import { useId, useState } from 'react'
 import {
   accountStatement,
   allCardsStatement,
-  cardStatement,
 } from '../../domain/budget.ts'
 import { formatSatang } from '../../domain/money.ts'
 import type { Budget, CardPayment, CardTransaction, MonthKey, Satang } from '../../domain/types.ts'
+import { cardRows } from './cardRows.ts'
 import { CardFilter } from './CardFilter.tsx'
 import { MoneyInput } from './fields.tsx'
 import { cardLabel, parseAmountInput, repeatLabel } from './format.ts'
@@ -17,7 +17,7 @@ interface SectionProps {
   month: MonthKey
 }
 
-const AddInSettings = ({ text }: { text: string }) => (
+export const AddInSettings = ({ text }: { text: string }) => (
   <p className="empty">
     {text} เพิ่มได้ที่<a href={screenHref('settings')}>หน้าตั้งค่า</a>
   </p>
@@ -46,13 +46,11 @@ function storeFolded(isFolded: boolean) {
   }
 }
 
+/** The table of a wide screen. A phone has CardList. */
 export function CardsSection({ budget, month, onPay }: CardsProps) {
   const [isFolded, setIsFolded] = useState(readFolded)
   const total = allCardsStatement(budget, month)
-  const rows = budget.cards
-    .map((card) => ({ card, statement: cardStatement(budget, card.id, month) }))
-    // A retired card stays visible for as long as it has figures.
-    .filter(({ card, statement }) => card.isActive || Object.values(statement).some((v) => v !== 0))
+  const rows = cardRows(budget, month)
 
   return (
     <section className="statement-section to-pay" aria-labelledby="cards-title">
@@ -96,7 +94,6 @@ export function CardsSection({ budget, month, onPay }: CardsProps) {
               <th scope="row">{cardLabel(card, budget.members)}</th>
               {!isFolded && (
                 <td className="due">
-                  <span className="narrow-only">ครบกำหนด </span>
                   {card.dueDay === null ? 'ไม่ระบุ' : `วันที่ ${card.dueDay}`}
                 </td>
               )}
@@ -156,7 +153,7 @@ interface AmountInputProps {
 }
 
 /** Saves when it loses focus or on Enter. */
-function AmountInput({ label, value, onChange }: AmountInputProps) {
+export function AmountInput({ label, value, onChange }: AmountInputProps) {
   const errorId = useId()
   const [text, setText] = useState(formatSatang(value))
   const [error, setError] = useState('')
@@ -255,7 +252,7 @@ export function CardTransactionsSection({ budget, month, onEdit }: CardTransacti
         {transactions.length < all.length && `แสดง ${transactions.length} จาก ${all.length} รายการ`}
       </p>
       {all.length === 0 ? (
-        <p className="empty">เดือนนี้ยังไม่มีรายการใช้บัตร กดปุ่ม "เพิ่มรายการใช้บัตร" เพื่อเริ่ม</p>
+        <p className="empty">เดือนนี้ยังไม่มีรายการใช้บัตร กดปุ่มเพิ่มเพื่อเริ่ม</p>
       ) : transactions.length > 0 && (
         <table className="list">
           <thead>

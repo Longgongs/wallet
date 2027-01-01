@@ -6,6 +6,7 @@ import type { Budget, Entry } from '../../domain/types.ts'
 import { ComboField } from './ComboField.tsx'
 import { ChoiceField, FormDialog, RepeatField, TextField, readRepeat, repeatDraft } from './fields.tsx'
 import { monthLabel, parseAmountInput, typeLabel } from './format.ts'
+import { useIsWide } from './useIsWide.ts'
 
 interface Props {
   budget: Budget
@@ -25,6 +26,7 @@ export function EntryForm({ budget, entry, isNew, onSave, onDelete, onClosed }: 
   const [from, setFrom] = useState(entry.fromAccountId ?? '')
   const [to, setTo] = useState(entry.toAccountId ?? '')
   const [repeat, setRepeat] = useState(repeatDraft(entry.repeat))
+  const isWide = useIsWide()
   const [showErrors, setShowErrors] = useState(false)
   const [showsMore, setShowsMore] = useState(target !== '' || from !== '' || to !== '')
 
@@ -73,6 +75,25 @@ export function EntryForm({ budget, entry, isNew, onSave, onDelete, onClosed }: 
     onSave(saved, scope)
   }
 
+  const descriptionField = (
+    <TextField
+      label="รายการ"
+      value={description}
+      onChange={setDescription}
+      error={showErrors && !description.trim() ? 'กรอกชื่อรายการ' : undefined}
+    />
+  )
+  const amountField = (
+    <TextField
+      label="จำนวนเงิน (บาท)"
+      numeric="money"
+      isProminent
+      value={amount}
+      onChange={setAmount}
+      error={showErrors && !parsedAmount.ok ? parsedAmount.error : undefined}
+    />
+  )
+
   return (
     <FormDialog
       title={isNew ? `เพิ่ม${typeLabel(type)}` : 'แก้ไขรายการ'}
@@ -101,20 +122,9 @@ export function EntryForm({ budget, entry, isNew, onSave, onDelete, onClosed }: 
           options={budget.members.map((m) => ({ value: m.id, label: m.name }))}
         />
       </div>
-      <TextField
-        label="รายการ"
-        value={description}
-        onChange={setDescription}
-        error={showErrors && !description.trim() ? 'กรอกชื่อรายการ' : undefined}
-      />
-      <TextField
-        label="จำนวนเงิน (บาท)"
-        numeric="money"
-        isProminent
-        value={amount}
-        onChange={setAmount}
-        error={showErrors && !parsedAmount.ok ? parsedAmount.error : undefined}
-      />
+      {!isWide && amountField}
+      {descriptionField}
+      {isWide && amountField}
       <RepeatField value={repeat} onChange={setRepeat} invalid={showErrors && !parsedRepeat} isRecurring={isRecurring} />
       <details className="more" open={showsMore} onToggle={(e) => setShowsMore(e.currentTarget.open)}>
         <summary>

@@ -1,8 +1,11 @@
 import { useId, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
+import { Dialog } from './Dialog.tsx'
 import { matchOptions, readTyped } from './combo.ts'
 import type { Option } from './combo.ts'
+import { Icon } from './Icon.tsx'
 import { Popup } from './Popup.tsx'
+import { useIsWide } from './useIsWide.ts'
 
 interface Props {
   label: string
@@ -17,7 +20,92 @@ interface Props {
 }
 
 /** A list that narrows down while typing. Only what is on the list can be chosen. */
-export function ComboField({ label, value, onChange, options, empty, isOptional, error }: Props) {
+export function ComboField(props: Props) {
+  return useIsWide() ? <ComboInput {...props} /> : <ComboSheet {...props} />
+}
+
+/** The list fills a phone screen, where the keyboard would cover one beside the field. */
+function ComboSheet({ label, value, onChange, options, empty, isOptional, error }: Props) {
+  const id = useId()
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [isOpen, setIsOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const matches = matchOptions(options, query)
+  const items = isOptional && !query.trim() ? [{ value: '', label: empty }, ...matches] : matches
+
+  function choose(next: string) {
+    if (next !== value) onChange(next)
+    dialog.current?.close()
+  }
+
+  return (
+    <div className="field">
+      <label id={`${id}-label`} htmlFor={id}>
+        {label}
+      </label>
+      <button
+        id={id}
+        type="button"
+        className="control picker"
+        aria-haspopup="dialog"
+        aria-labelledby={`${id}-label ${id}`}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-note` : undefined}
+        onClick={() => {
+          setQuery('')
+          setIsOpen(true)
+        }}
+      >
+        {options.find((o) => o.value === value)?.label ?? <span className="placeholder">{empty}</span>}
+        <Icon name="expand" />
+      </button>
+      {error && (
+        <p id={`${id}-note`} className="error">
+          {error}
+        </p>
+      )}
+      {isOpen && (
+        <Dialog ref={dialog} titleId={`${id}-title`} className="full" onClosed={() => setIsOpen(false)}>
+          <div className="full-heading">
+            <h2 id={`${id}-title`}>{label}</h2>
+            <button type="button" className="text-button" onClick={() => dialog.current?.close()}>
+              ปิด
+            </button>
+          </div>
+          <div className="field">
+            <input
+              type="search"
+              aria-label={`ค้นหา${label}`}
+              placeholder="พิมพ์เพื่อค้นหา"
+              autoComplete="off"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+                // Chooses the only match, without sending the form around it.
+                e.preventDefault()
+                if (query.trim() && matches.length === 1) choose(matches[0].value)
+              }}
+            />
+          </div>
+          <ul className="full-options">
+            {items.map((o) => (
+              <li key={o.value}>
+                <button type="button" aria-pressed={o.value === value} onClick={() => choose(o.value)}>
+                  {o.label}
+                  {o.value === value && <Icon name="check" />}
+                </button>
+              </li>
+            ))}
+          </ul>
+          {items.length === 0 && <p className="empty">ไม่พบชื่อที่ตรงกัน</p>}
+        </Dialog>
+      )}
+    </div>
+  )
+}
+
+function ComboInput({ label, value, onChange, options, empty, isOptional, error }: Props) {
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
   const [isOpen, setIsOpen] = useState(false)

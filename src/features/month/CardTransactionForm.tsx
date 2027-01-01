@@ -6,6 +6,7 @@ import type { Budget, CardTransaction } from '../../domain/types.ts'
 import { ComboField } from './ComboField.tsx'
 import { FormDialog, RepeatField, TextField, readRepeat, repeatDraft } from './fields.tsx'
 import { cardLabel, monthLabel, parseAmountInput } from './format.ts'
+import { useIsWide } from './useIsWide.ts'
 
 interface Props {
   budget: Budget
@@ -21,6 +22,7 @@ export function CardTransactionForm({ budget, transaction, isNew, onSave, onDele
   const [cardId, setCardId] = useState(transaction.cardId)
   const [amount, setAmount] = useState(isNew ? '' : formatSatang(transaction.amount))
   const [repeat, setRepeat] = useState(repeatDraft(transaction.repeat))
+  const isWide = useIsWide()
   const [showErrors, setShowErrors] = useState(false)
 
   const parsedAmount = parseAmountInput(amount)
@@ -46,6 +48,25 @@ export function CardTransactionForm({ budget, transaction, isNew, onSave, onDele
     onSave(saved, scope)
   }
 
+  const descriptionField = (
+    <TextField
+      label="รายการ"
+      value={description}
+      onChange={setDescription}
+      error={showErrors && !description.trim() ? 'กรอกชื่อรายการ' : undefined}
+    />
+  )
+  const amountField = (
+    <TextField
+      label="จำนวนเงิน (บาท)"
+      numeric="money"
+      isProminent
+      value={amount}
+      onChange={setAmount}
+      error={showErrors && !parsedAmount.ok ? parsedAmount.error : undefined}
+    />
+  )
+
   return (
     <FormDialog
       title={isNew ? 'เพิ่มรายการใช้บัตร' : 'แก้ไขรายการใช้บัตร'}
@@ -57,12 +78,8 @@ export function CardTransactionForm({ budget, transaction, isNew, onSave, onDele
       onClosed={onClosed}
     >
       <p className="hint">บันทึกในเดือน{monthLabel(transaction.month)}</p>
-      <TextField
-        label="รายการ"
-        value={description}
-        onChange={setDescription}
-        error={showErrors && !description.trim() ? 'กรอกชื่อรายการ' : undefined}
-      />
+      {!isWide && amountField}
+      {descriptionField}
       <ComboField
         label="บัตร"
         empty="เลือกบัตร"
@@ -73,14 +90,7 @@ export function CardTransactionForm({ budget, transaction, isNew, onSave, onDele
           .map((c) => ({ value: c.id, label: cardLabel(c, budget.members) }))}
         error={showErrors && !cardId ? 'เลือกบัตรที่ใช้' : undefined}
       />
-      <TextField
-        label="จำนวนเงิน (บาท)"
-        numeric="money"
-        isProminent
-        value={amount}
-        onChange={setAmount}
-        error={showErrors && !parsedAmount.ok ? parsedAmount.error : undefined}
-      />
+      {isWide && amountField}
       <RepeatField value={repeat} onChange={setRepeat} invalid={showErrors && !parsedRepeat} isRecurring={isRecurring} />
     </FormDialog>
   )

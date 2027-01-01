@@ -5,6 +5,10 @@ import { toggledPayment } from '../../domain/budget.ts'
 import type { CardBill } from '../../domain/budget.ts'
 import { addMonths } from '../../domain/recurring.ts'
 import type { Budget, CardTransaction, Entry, MonthKey, Satang } from '../../domain/types.ts'
+import { AddMenu } from './AddMenu.tsx'
+import type { NewItem } from './AddMenu.tsx'
+import { CardsScreen } from './CardsScreen.tsx'
+import type { CardsView } from './CardsScreen.tsx'
 import { CardTransactionForm } from './CardTransactionForm.tsx'
 import { EntriesScreen, statusButtonId } from './EntriesScreen.tsx'
 import { EntryForm } from './EntryForm.tsx'
@@ -16,7 +20,8 @@ import { PastMonthDialog } from './PastMonthDialog.tsx'
 import { screenHref, useScreen } from './screen.ts'
 import type { Screen } from './screen.ts'
 import { SettingsScreen } from '../settings/SettingsScreen.tsx'
-import { AccountsSection, CardsSection, CardTransactionsSection } from './sections.tsx'
+import { AccountsSection } from './sections.tsx'
+import { useIsWide } from './useIsWide.ts'
 
 interface Props {
   budget: Budget
@@ -68,6 +73,9 @@ export function MonthPage(props: Props) {
   const index = months.indexOf(month)
   const nextMonth = addMonths(months[months.length - 1], 1)
   const [monthToCreate, setMonthToCreate] = useState<MonthKey | null>(null)
+  const [showsAddMenu, setShowsAddMenu] = useState(false)
+  const [cardsView, setCardsView] = useState<CardsView>('cards')
+  const isWide = useIsWide()
   const [isAddingPast, setIsAddingPast] = useState(false)
   const closeForm = () => setForm(null)
   // Part payments replaced by a tap on "paid", so that a second tap brings them back.
@@ -129,14 +137,32 @@ export function MonthPage(props: Props) {
     repeat: { kind: 'once' as const },
   })
 
-  function addEntry() {
+  function addEntry(type: Entry['type']) {
     const accounts = { fromAccountId: null, toAccountId: null }
-    const entry: Entry = { ...blank(), ...accounts, memberId, type: 'expense', target: null, isSettled: false }
+    const entry: Entry = { ...blank(), ...accounts, memberId, type, target: null, isSettled: false }
     setForm({ kind: 'entry', isNew: true, entry })
   }
 
   const addCardTransaction = () =>
     setForm({ kind: 'cardTransaction', isNew: true, transaction: { ...blank(), cardId: '' } })
+
+  function addFromMenu(item: NewItem) {
+    setShowsAddMenu(false)
+    if (item === 'cardTransaction') addCardTransaction()
+    else addEntry(item)
+  }
+
+  /** A phone can add from any screen, so go to where the new item is. */
+  function showSaved(saved: OpenForm) {
+    if (!saved.isNew || isWide) return
+    if (saved.kind === 'entry') {
+      setMemberId(saved.entry.memberId)
+      window.location.hash = screenHref('entries')
+    } else {
+      setCardsView('transactions')
+      window.location.hash = screenHref('cards')
+    }
+  }
 
   return (
     <>
@@ -158,7 +184,7 @@ export function MonthPage(props: Props) {
               </button>
             ) : (
               <button type="button" aria-label={`สร้างเดือน${monthLabel(nextMonth)}`} onClick={reviewNextMonth}>
-                <Icon name="add" />
+                <Icon name="addMonth" />
               </button>
             )}
           </div>
@@ -170,6 +196,11 @@ export function MonthPage(props: Props) {
                 {label}
               </a>
             ))}
+            {!isWide && (
+              <button type="button" aria-label="เพิ่มรายการ" onClick={() => setShowsAddMenu(true)}>
+                <Icon name="add" />
+              </button>
+            )}
           </nav>
           <a
             className="settings-link"
@@ -220,7 +251,7 @@ export function MonthPage(props: Props) {
         )}
         {screen === 'entries' && (
           <>
-            <AddButton label="เพิ่มรายได้หรือรายจ่าย" onClick={addEntry} />
+            <AddButton label="เพิ่มรายได้หรือรายจ่าย" onClick={() => addEntry('expense')} />
             <EntriesScreen
               budget={budget}
               month={month}
@@ -235,14 +266,12 @@ export function MonthPage(props: Props) {
         {screen === 'cards' && (
           <>
             <AddButton label="เพิ่มรายการใช้บัตร" onClick={addCardTransaction} />
-            <CardsSection
+            <CardsScreen
               budget={budget}
               month={month}
+              view={cardsView}
+              onViewChange={setCardsView}
               onPay={(payment) => change({ type: 'setCardPayment', payment })}
-            />
-            <CardTransactionsSection
-              budget={budget}
-              month={month}
               onEdit={(transaction) => setForm({ kind: 'cardTransaction', transaction, isNew: false })}
             />
           </>
@@ -270,6 +299,7 @@ export function MonthPage(props: Props) {
         )}
       </div>
 
+      {showsAddMenu && <AddMenu onChoose={addFromMenu} onClosed={() => setShowsAddMenu(false)} />}
       {monthToCreate && (
         <NextMonthDialog
           budget={budget}
@@ -293,7 +323,10 @@ export function MonthPage(props: Props) {
           budget={budget}
           entry={form.entry}
           isNew={form.isNew}
-          onSave={(entry, scope) => change({ type: 'saveEntry', entry, scope })}
+          onSave={(entry, scope) => {
+            change({ type: 'saveEntry', entry, scope })
+            showSaved({ ...form, entry })
+          }}
           onDelete={(id, scope) => change({ type: 'deleteEntry', id, scope })}
           onClosed={closeForm}
         />
@@ -304,7 +337,10 @@ export function MonthPage(props: Props) {
           budget={budget}
           transaction={form.transaction}
           isNew={form.isNew}
-          onSave={(transaction, scope) => change({ type: 'saveCardTransaction', transaction, scope })}
+          onSave={(transaction, scope) => {
+            change({ type: 'saveCardTransaction', transaction, scope })
+            showSaved({ ...form, transaction })
+          }}
           onDelete={(id, scope) => change({ type: 'deleteCardTransaction', id, scope })}
           onClosed={closeForm}
         />
@@ -315,7 +351,7 @@ export function MonthPage(props: Props) {
 
 function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <div className="add-bar">
+    <div className="add-bar wide-only">
       <button type="button" className="button primary" onClick={onClick}>
         <Icon name="add" />
         {label}
