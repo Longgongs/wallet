@@ -26,6 +26,8 @@
   --negative-dark: #861a11;
   --negative-soft: #fbe3e0;
   --nav-height: 3.75rem;
+  /* Every field of a form: text, amounts, lists, calendars and choices. */
+  --control-height: 3rem;
   font-family: 'IBM Plex Sans Thai', 'Noto Sans Thai', 'Leelawadee UI', Thonburi, sans-serif;
   font-size: 16px;
   line-height: 1.5;
@@ -1034,8 +1036,8 @@ thead th {
 .payment {
   width: 100%;
   max-width: 8rem;
-  min-height: 2.75rem;
-  padding: 0.25rem 0.5rem;
+  height: var(--control-height);
+  padding: 0 0.5rem;
   border: 1px solid var(--line-strong);
   border-radius: 0.625rem;
   background: var(--field);
@@ -1449,8 +1451,8 @@ dialog form,
 .field > input,
 .field .control {
   width: 100%;
-  min-height: 2.75rem;
-  padding: 0.375rem 0.625rem;
+  height: var(--control-height);
+  padding: 0 0.625rem;
   border: 1px solid var(--line-strong);
   border-radius: 0.75rem;
   background: var(--field);
@@ -1477,7 +1479,7 @@ dialog form,
 
 .combo::after {
   position: absolute;
-  inset: 1rem 1rem auto auto;
+  inset: calc(var(--control-height) / 2 - 0.375rem) 1rem auto auto;
   color: var(--ink-soft);
   pointer-events: none;
 }
@@ -1488,6 +1490,12 @@ dialog form,
   justify-content: space-between;
   gap: 0.5rem;
   text-align: left;
+}
+
+.picker > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .picker svg {
@@ -1597,7 +1605,6 @@ dialog form,
 }
 
 .field.prominent > input {
-  min-height: 3.25rem;
   font-size: 1.5rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -1786,8 +1793,9 @@ dialog.full {
 .choices span {
   display: grid;
   place-items: center;
-  min-height: 2.5rem;
-  padding: 0.25rem;
+  /* Less the padding around the choices. */
+  min-height: calc(var(--control-height) - 0.5rem);
+  padding: 0 0.25rem;
   border-radius: 1.25rem;
 }
 

@@ -79,7 +79,7 @@ function Picker({ label, text, columns, children }: PickerProps) {
         aria-labelledby={`${id}-label ${id}`}
         onClick={() => setIsOpen(!isOpen)}
       >
-        {text}
+        <span>{text}</span>
         <Icon name="calendar" />
       </button>
       {isOpen && (

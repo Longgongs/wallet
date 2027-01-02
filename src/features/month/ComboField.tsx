@@ -30,6 +30,7 @@ function ComboSheet({ label, value, onChange, options, empty, isOptional, error 
   const dialog = useRef<HTMLDialogElement>(null)
   const [isOpen, setIsOpen] = useState(false)
   const [query, setQuery] = useState('')
+  const chosen = options.find((o) => o.value === value)?.label
   const matches = matchOptions(options, query)
   const items = isOptional && !query.trim() ? [{ value: '', label: empty }, ...matches] : matches
 
@@ -56,7 +57,7 @@ function ComboSheet({ label, value, onChange, options, empty, isOptional, error 
           setIsOpen(true)
         }}
       >
-        {options.find((o) => o.value === value)?.label ?? <span className="placeholder">{empty}</span>}
+        {chosen ? <span>{chosen}</span> : <span className="placeholder">{empty}</span>}
         <Icon name="expand" />
       </button>
       {error && (
